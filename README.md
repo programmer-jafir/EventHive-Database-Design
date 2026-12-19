@@ -172,8 +172,8 @@ The result is sorted by revenue (highest first), then by event ID (smallest firs
 ## Viva Video
 
 1. **Primary keys :** [What is a primary key? What properties must it have, and why do they matter when identifying a row?]()
-2. **Foreign keys :** [What is a foreign key? How does it help maintain valid relationships between tables?]()
-3. **Filtering :** [How do `WHERE` and `HAVING` differ? Explain what each clause filters and when it applies in a grouped query.]()
+2. **Foreign keys :** [What is a foreign key? How does it help maintain valid relationships between tables?](https://youtu.be/kX_N0tvMdDU)
+3. **Filtering :** [How do `WHERE` and `HAVING` differ? Explain what each clause filters and when it applies in a grouped query.](https://youtu.be/ZkPWy5Mzdso)
 4. **Joins :**[ How do `INNER JOIN` and `LEFT JOIN` differ? Explain what each returns when a row in the left table has no match in the right table.]()
 
 

@@ -1,6 +1,6 @@
--- BookNest Library Lending · queries.sql
+-- EventHive — Database Design · queries.sql
 -- Database: PostgreSQL
--- Tables used: members, books, loans
+-- Tables used: users, events, bookings
 
 -- Query 1
 -- Booking history: every booking with the attendee's name and the event's title.
