@@ -3,64 +3,79 @@
 -- Tables used: members, books, loans
 
 -- Query 1
--- Loan history: every loan with the member's name and the book's title.
--- INNER JOIN across all three tables, oldest loan ID first.
-SELECT
-    l.id          AS loan_id,
-    m.name        AS member_name,
-    b.id          AS book_id,
-    b.title       AS book_title,
-    l.borrowed_on AS borrowed_on,
-    l.total_fee   AS total_fee,
-    l.status      AS status
-FROM loans AS l
-INNER JOIN members AS m ON m.id = l.member_id
-INNER JOIN books   AS b ON b.id = l.book_id
-ORDER BY l.id ASC;
+-- Booking history: every booking with the attendee's name and the event's title.
+-- INNER JOIN across all three tables, including cancelled bookings, ordered by booking ID from lowest to highest.
 
--- Query 2
--- Books that have never been borrowed (no row at all in loans).
--- NOT EXISTS keeps a book out of the result if even one loan points to it,
--- whether that loan is still borrowed or already returned.
 SELECT
-    b.id       AS book_id,
-    b.title    AS title,
-    b.category AS category
-FROM books AS b
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM loans AS l
-    WHERE l.book_id = b.id
-)
+    b.id AS booking_id,
+    u.name AS attendee_name,
+    b.event_id AS event_id,
+    e.title AS event_title,
+    b.tickets_booked AS tickets_booked,
+    b.total_price AS total_price,
+    b.status AS status
+FROM
+    bookings AS b
+    INNER JOIN users AS u ON u.id = b.attendee_id
+    INNER JOIN events AS e ON e.id = b.event_id
 ORDER BY b.id ASC;
 
+-- Query 2
+-- Events that have never received a booking (no row at all in bookings).
+-- NOT EXISTS excludes an event if even one booking points to it,
+-- whether that booking is confirmed or cancelled.
+
+SELECT e.id AS event_id, e.title AS title, e.category AS category
+FROM events AS e
+WHERE
+    NOT EXISTS (
+        SELECT 1
+        FROM bookings AS b
+        WHERE
+            b.event_id = e.id
+    )
+ORDER BY e.id ASC;
+
 -- Query 3
--- Programming books published in 2020 or later that still have a free copy.
--- Oldest edition first; ties are broken by book ID.
+-- Tech events starting on or after 1 February 2027 at 09:00 in Dhaka
+-- that still have at least one available seat.
+-- WHERE and AND filter by category, seat availability, and the fixed cutoff.
+-- Events are ordered by start time first, then by event ID.
+
 SELECT
-    b.id               AS book_id,
-    b.title            AS title,
-    b.published_year   AS published_year,
-    b.available_copies AS available_copies
-FROM books AS b
-WHERE b.category = 'programming'
-  AND b.published_year >= 2020
-  AND b.available_copies > 0
-ORDER BY b.published_year ASC, b.id ASC;
+    e.id AS event_id,
+    e.title AS title,
+    e.available_seats AS available_seats,
+    e.price AS price
+FROM events AS e
+WHERE
+    e.category = 'tech'
+    AND e.date >= '2027-02-01 09:00:00+06'
+    AND e.available_seats > 0
+ORDER BY e.date ASC, e.id ASC;
 
 -- Query 4
--- Books returned more than twice, with the fees earned from returned loans.
--- WHERE removes loans that are still out BEFORE grouping,
--- HAVING then keeps only the groups with more than two returned loans.
--- Grouping by book ID keeps two books with the same title separate.
+-- Events with more than two confirmed bookings, showing ticket sales
+-- and revenue earned from confirmed bookings.
+-- WHERE removes cancelled bookings BEFORE grouping,
+-- HAVING then keeps only events with more than two confirmed bookings.
+-- GROUP BY event ID keeps events with the same title separate.
+-- COUNT and SUM calculate confirmed bookings, tickets sold, and revenue.
+-- Highest revenue first; ties are broken by event ID in ascending order.
+
 SELECT
-    b.id             AS book_id,
-    b.title          AS title,
-    COUNT(l.id)      AS returned_loans,
-    SUM(l.total_fee) AS fees_earned
-FROM books AS b
-INNER JOIN loans AS l ON l.book_id = b.id
-WHERE l.status = 'returned'
-GROUP BY b.id, b.title
-HAVING COUNT(l.id) > 2
-ORDER BY fees_earned DESC, b.id ASC;
+    e.id AS event_id,
+    e.title AS title,
+    COUNT(b.id) AS confirmed_bookings,
+    SUM(b.tickets_booked) AS tickets_sold,
+    SUM(b.total_price) AS revenue
+FROM events AS e
+    INNER JOIN bookings AS b ON b.event_id = e.id
+WHERE
+    b.status = 'confirmed'
+GROUP BY
+    e.id,
+    e.title
+HAVING
+    COUNT(b.id) > 2
+ORDER BY revenue DESC, e.id ASC;
